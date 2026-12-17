@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parchi — phone orders, no paper register</title>
+<meta name="description" content="Turn a phone order into a clean slip and a WhatsApp confirmation in 20 seconds. For shops that still write orders on paper.">
+<style>
+  :root{
+    --paper:#f7f2e7; --paper2:#fffdf6; --ink:#1c2a21; --muted:#68766c;
+    --green:#0b6e3f; --green-d:#084f2d; --wa:#1faa55; --amber:#e8a13a;
+    --line:#e3d9c4; --red:#c0392b; --radius:16px;
+    --shadow:0 10px 30px rgba(28,42,33,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:var(--paper);color:var(--ink)}
+  a{color:var(--green)}
+  header{padding:28px 20px 8px;max-width:1180px;margin:0 auto}
+  .brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .logo{font-size:44px;font-weight:900;letter-spacing:-1.5px;color:var(--green-d)}
+  .logo span{color:var(--amber)}
+  .urdu{font-size:20px;color:var(--muted)}
+  .tagline{font-size:19px;margin:6px 0 2px;max-width:760px;line-height:1.45}
+  .quote{color:var(--muted);font-style:italic;margin:4px 0 0}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0 4px}
+  .stat{background:var(--paper2);border:1px solid var(--line);border-radius:var(--radius);padding:12px 18px;box-shadow:var(--shadow)}
+  .stat b{font-size:24px;display:block;color:var(--green-d)}
+  .stat small{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+  main{max-width:1180px;margin:0 auto;padding:16px 20px 60px;display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--paper2);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .card h2{margin:0 0 4px;font-size:20px}
+  .card .sub{color:var(--muted);margin:0 0 16px;font-size:14px}
+  label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 6px}
+  input,select,textarea{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--green);border-color:var(--green)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+  @media(max-width:560px){.row,.row3{grid-template-columns:1fr}}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .chip{border:1.5px dashed var(--green);color:var(--green-d);background:#eef7f0;border-radius:999px;padding:7px 13px;font-size:14px;cursor:pointer;font-weight:600}
+  .chip:hover{background:#dcf0e2}
+  .items{margin-top:6px}
+  .item{display:grid;grid-template-columns:1fr 74px 110px 36px;gap:8px;margin-bottom:8px;align-items:center}
+  .item .del{border:none;background:#f6e3df;color:var(--red);border-radius:10px;height:44px;font-size:18px;cursor:pointer}
+  .additem{width:100%;padding:11px;border:1.5px dashed var(--line);background:transparent;border-radius:12px;font-size:15px;cursor:pointer;color:var(--muted);font-weight:600}
+  .totals{margin-top:16px;border-top:2px dashed var(--line);padding-top:12px;font-size:16px}
+  .totals div{display:flex;justify-content:space-between;padding:3px 0}
+  .totals .grand{font-size:24px;font-weight:900;color:var(--green-d)}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  @media(max-width:560px){.actions{grid-template-columns:1fr}}
+  button.big{padding:15px;border:none;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer}
+  .btn-save{background:var(--green);color:#fff}
+  .btn-save:hover{background:var(--green-d)}
+  .btn-wa{background:var(--wa);color:#fff}
+  .btn-print{background:#fff;border:2px solid var(--ink)!important;color:var(--ink)}
+  .btn-demo{background:transparent;color:var(--muted);text-decoration:underline;font-weight:600;border:none;cursor:pointer;font-size:14px;margin-top:10px}
+  /* parchi slip */
+  .slip{background:#fff;border:1px solid var(--line);border-radius:6px;padding:22px 20px 16px;position:relative;font-family:"Courier New",monospace;box-shadow:var(--shadow)}
+  .slip:before,.slip:after{content:"";position:absolute;left:0;right:0;height:10px;background:radial-gradient(circle at 8px -2px,transparent 7px,#fff 7.5px);background-size:16px 10px}
+  .slip:before{top:-9px;transform:rotate(180deg)}
+  .slip:after{bottom:-9px}
+  .slip h3{text-align:center;margin:0;font-size:22px;letter-spacing:2px}
+  .slip .shop{text-align:center;color:var(--muted);font-size:13px;margin:2px 0 12px}
+  .slip .meta{display:flex;justify-content:space-between;font-size:13px;border-top:1px dashed #bbb;border-bottom:1px dashed #bbb;padding:8px 0}
+  .slip table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+  .slip td{padding:4px 0;vertical-align:top}
+  .slip td.r{text-align:right;white-space:nowrap}
+  .slip .grand{border-top:2px solid var(--ink);font-weight:900;font-size:18px;padding-top:8px;display:flex;justify-content:space-between}
+  .slip .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:12px}
+  .orders{margin-top:20px}
+  .order{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;background:#fff;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+  .order b{font-size:16px}
+  .order small{color:var(--muted);display:block;margin-top:2px}
+  .pill{font-size:12px;font-weight:800;padding:5px 11px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
+  .pill.new{background:#fdeeda;color:#9a6414}
+  .pill.preparing{background:#e3ecfd;color:#2456a6}
+  .pill.delivered{background:#dcf0e2;color:var(--green-d)}
+  .order .ops{display:flex;gap:8px;align-items:center}
+  .order button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:700;font-size:13px}
+  .empty{color:var(--muted);text-align:center;padding:26px 10px;border:1.5px dashed var(--line);border-radius:14px}
+  footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:14px;line-height:1.6}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:13px 22px;border-radius:999px;font-weight:700;transition:transform .3s;z-index:9;box-shadow:var(--shadow)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  @media print{
+    body{background:#fff} header,.card.form,.orders,footer,.actions,.btn-demo{display:none!important}
+    main{display:block;padding:0} .card.slipcard{border:none;box-shadow:none;padding:0}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">Parchi<span>.</span></div><div class="urdu">پرچی — فون آرڈر، بغیر کاغذ کے</div></div>
+  <p class="tagline"><strong>Your customers still call to order. Stop writing it on paper.</strong>
+  Type the order while they talk — Parchi makes a clean slip, a WhatsApp confirmation, and keeps today's register for you. 20 seconds, no app to install.</p>
+  <p class="quote">For home kitchens, kiryana stores, pharmacies and every shop that takes orders on the phone.</p>
+  <div class="stats">
+    <div class="stat"><b id="stOrders">0</b><small>Orders today</small></div>
+    <div class="stat"><b id="stSales">Rs 0</b><small>Sales today</small></div>
+    <div class="stat"><b id="stPending">0</b><small>Still to deliver</small></div>
+  </div>
+</header>
+
+<main>
+  <section class="card form">
+    <h2>📞 New phone order</h2>
+    <p class="sub">Fill it in while the customer is still on the call. Returning customer? Type their number — name and address fill themselves.</p>
+
+    <label for="shop">Your shop name</label>
+    <input id="shop" placeholder="e.g. Ahmed Home Kitchen" autocomplete="off">
+
+    <div class="row">
+      <div><label for="phone">Customer mobile</label><input id="phone" inputmode="tel" placeholder="03xx-xxxxxxx" autocomplete="off"></div>
+      <div><label for="name">Customer name</label><input id="name" placeholder="e.g. Fatima Baji" autocomplete="off"></div>
+    </div>
+    <label for="address">Address / landmark</label>
+    <input id="address" placeholder="House, street, area — near masjid / school…" autocomplete="off">
+
+    <label>Items</label>
+    <div class="quick" id="quick"></div>
+    <div class="items" id="items"></div>
+    <button class="additem" id="addItem" type="button">+ Add another item</button>
+
+    <div class="row3">
+      <div><label for="delivery">Delivery fee (Rs)</label><input id="delivery" type="number" min="0" value="100"></div>
+      <div><label for="advance">Advance paid (Rs)</label><input id="advance" type="number" min="0" value="0"></div>
+      <div><label for="when">Deliver by</label><input id="when" placeholder="7:30 pm"></div>
+    </div>
+    <label for="note">Note (less spicy, ring the bell…)</label>
+    <input id="note" placeholder="Optional" autocomplete="off">
+
+    <div class="totals">
+      <div><span>Items</span><span id="tItems">Rs 0</span></div>
+      <div><span>Delivery</span><span id="tDel">Rs 0</span></div>
+      <div><span>Advance paid</span><span id="tAdv">− Rs 0</span></div>
+      <div class="grand"><span>Cash to collect</span><span id="tGrand">Rs 0</span></div>
+    </div>
+
+    <div class="actions">
+      <button class="big btn-save" id="saveBtn" type="button">Save order ✓</button>
+      <button class="big btn-wa" id="waBtn" type="button">Send WhatsApp confirmation</button>
+      <button class="big btn-print" id="printBtn" type="button">🖨 Print parchi</button>
+      <button class="big btn-print" id="copyBtn" type="button">Copy order text</button>
+    </div>
+    <button class="btn-demo" id="demoBtn" type="button">Just looking? Load a demo order →</button>
+  </section>
+
+  <div>
+    <section class="card slipcard">
+      <h2>🧾 The parchi</h2>
+      <p class="sub">This is what the rider takes and the customer sees. Updates as you type.</p>
+      <div class="slip" id="slip"></div>
+    </section>
+
+    <section class="card orders">
+      <h2>📒 Today's register</h2>
+      <p class="sub">Saved on this phone/computer — no account, works offline after first load.</p>
+      <div id="orderList"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <strong>How it fits your day:</strong> phone rings → type the order → tap WhatsApp, customer gets the confirmation with the total →
+  print or screenshot the parchi for the rider → mark delivered, the day's sales add themselves up.
+  No more lost paper, no more “bhai, total kitna tha?”<br>
+  Built in 72 hours for Banao Express · Team DrillDesk · Works in English + Roman Urdu · Your orders never leave this device.
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const rs = n => "Rs " + Math.round(n).toLocaleString("en-PK");
+const QUICK = [
+  ["Chicken Biryani",350],["Daal Chawal",250],["Chicken Karahi (half)",900],
+  ["Roti",30],["Naan",60],["Mint Raita",80],["Cold Drink 1.5L",180],["Gulab Jamun (4 pc)",240]
+];
+let items = [{name:"",qty:1,price:""}];
+let orders = [];
+try { orders = JSON.parse(localStorage.getItem("parchi-orders")||"[]"); } catch(e){ orders=[]; }
+$("shop").value = localStorage.getItem("parchi-shop")||"";
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2600); }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function totals(){
+  const itemsTotal = items.reduce((s,i)=>s+(Number(i.qty)||0)*(Number(i.price)||0),0);
+  const del = Number($("delivery").value)||0, adv = Number($("advance").value)||0;
+  return {itemsTotal, del, adv, grand: Math.max(0, itemsTotal+del-adv)};
+}
+function orderNo(){ return "P-" + String(orders.length+1).padStart(3,"0"); }
+
+function renderQuick(){
+  $("quick").innerHTML = QUICK.map(([n,p],i)=>`<button type="button" class="chip" data-q="${i}">+ ${esc(n)} · ${p}</button>`).join("");
+  document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{
+    const [n,p]=QUICK[Number(b.dataset.q)];
+    const found = items.find(i=>i.name===n);
+    if(found) found.qty = (Number(found.qty)||0)+1;
+    else if(items.length===1 && !items[0].name) items[0]={name:n,qty:1,price:p};
+    else items.push({name:n,qty:1,price:p});
+    renderItems(); renderSlip();
+  });
+}
+function renderItems(){
+  $("items").innerHTML = items.map((i,idx)=>`
+    <div class="item">
+      <input data-f="name" data-i="${idx}" placeholder="Item name" value="${esc(i.name)}">
+      <input data-f="qty" data-i="${idx}" type="number" min="1" value="${esc(i.qty)}" aria-label="Quantity">
+      <input data-f="price" data-i="${idx}" type="number" min="0" placeholder="Rs" value="${esc(i.price)}" aria-label="Price">
+      <button type="button" class="del" data-del="${idx}" aria-label="Remove item">×</button>
+    </div>`).join("");
+  document.querySelectorAll("#items input").forEach(inp=>{
+    inp.oninput = ()=>{ items[Number(inp.dataset.i)][inp.dataset.f]=inp.value; renderSlip(); };
+  });
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    items.splice(Number(b.dataset.del),1);
+    if(!items.length) items=[{name:"",qty:1,price:""}];
+    renderItems(); renderSlip();
+  });
+}
+function currentOrder(){
+  return {
+    no: orderNo(), shop:$("shop").value.trim(), name:$("name").value.trim(),
+    phone:$("phone").value.trim(), address:$("address").value.trim(),
+    items: items.filter(i=>i.name.trim()).map(i=>({name:i.name.trim(),qty:Number(i.qty)||1,price:Number(i.price)||0})),
+    delivery:Number($("delivery").value)||0, advance:Number($("advance").value)||0,
+    when:$("when").value.trim(), note:$("note").value.trim(),
+    status:"new", at:new Date().toISOString()
+  };
+}
+function orderText(o){
+  const t = o.items.reduce((s,i)=>s+i.qty*i.price,0);
+  const grand = Math.max(0,t+o.delivery-o.advance);
+  const lines = [
+    `Assalam-o-Alaikum ${o.name||""}! Aap ka order confirm ho gaya hai ✅`,
+    `${o.shop||"Shop"} · Order ${o.no}`,
+    ...o.items.map(i=>`• ${i.qty} × ${i.name} — ${rs(i.qty*i.price)}`),
+    `Delivery: ${rs(o.delivery)}`,
+    o.advance?`Advance paid: ${rs(o.advance)}`:null,
+    `*Total cash to pay: ${rs(grand)}*`,
+    o.when?`Delivery time: ${o.when}`:null,
+    o.address?`Address: ${o.address}`:null,
+    o.note?`Note: ${o.note}`:null,
+    `Shukriya! Kuch change ho to isi number par bata dein.`
+  ].filter(Boolean);
+  return lines.join("\n");
+}
+function renderSlip(){
+  const o = currentOrder(), t = totals();
+  $("tItems").textContent = rs(t.itemsTotal);
+  $("tDel").textContent = rs(t.del);
+  $("tAdv").textContent = "− " + rs(t.adv);
+  $("tGrand").textContent = rs(t.grand);
+  const rows = o.items.length
+    ? o.items.map(i=>`<tr><td>${i.qty} × ${esc(i.name)}</td><td class="r">${rs(i.qty*i.price)}</td></tr>`).join("")
+    : `<tr><td colspan="2" style="color:#999">Items will appear here…</td></tr>`;
+  $("slip").innerHTML = `
+    <h3>PARCHI</h3>
+    <div class="shop">${esc(o.shop||"Your shop name")}</div>
+    <div class="meta"><span>Order ${o.no}</span><span>${new Date().toLocaleString("en-PK",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</span></div>
+    <table>
+      <tr><td><strong>${esc(o.name||"Customer")}</strong><br>${esc(o.phone)}<br>${esc(o.address)}</td><td class="r">${o.when?"By "+esc(o.when):""}</td></tr>
+    </table>
+    <table>${rows}
+      <tr><td>Delivery</td><td class="r">${rs(o.delivery)}</td></tr>
+      ${o.advance?`<tr><td>Advance paid</td><td class="r">− ${rs(o.advance)}</td></tr>`:""}
+    </table>
+    <div class="grand"><span>CASH TO COLLECT</span><span>${rs(t.grand)}</span></div>
+    ${o.note?`<p style="margin:10px 0 0">Note: ${esc(o.note)}</p>`:""}
+    <div class="foot">Shukriya! · Made with Parchi — no paper register</div>`;
+}
+function saveOrders(){ localStorage.setItem("parchi-orders",JSON.stringify(orders)); }
+function renderOrders(){
+  const today = new Date().toDateString();
+  const todays = orders.filter(o=>new Date(o.at).toDateString()===today);
+  const sales = todays.reduce((s,o)=>s+o.items.reduce((a,i)=>a+i.qty*i.price,0)+o.delivery,0);
+  $("stOrders").textContent = todays.length;
+  $("stSales").textContent = rs(sales);
+  $("stPending").textContent = todays.filter(o=>o.status!=="delivered").length;
+  if(!orders.length){
+    $("orderList").innerHTML = `<div class="empty">No orders yet today.<br>Save your first phone order and it lands here.</div>`;
+    return;
+  }
+  const next = {new:"preparing",preparing:"delivered",delivered:"delivered"};
+  const nextLabel = {new:"Start preparing →",preparing:"Mark delivered ✓",delivered:"Delivered"};
+  $("orderList").innerHTML = [...orders].reverse().map(o=>{
+    const total = Math.max(0,o.items.reduce((s,i)=>s+i.qty*i.price,0)+o.delivery-o.advance);
+    return `<div class="order">
+      <div><b>${o.no} · ${esc(o.name||"Customer")}</b> <span class="pill ${o.status}">${o.status}</span>
+      <small>${esc(o.items.map(i=>i.qty+"× "+i.name).join(", "))}</small>
+      <small>${esc(o.phone)} ${o.when?"· by "+esc(o.when):""} · collect ${rs(total)}</small></div>
+      <div class="ops">
+        <button data-wa="${o.no}">WhatsApp</button>
+        <button data-next="${o.no}" ${o.status==="delivered"?"disabled":""}>${nextLabel[o.status]}</button>
+      </div></div>`;
+  }).join("");
+  document.querySelectorAll("[data-next]").forEach(b=>b.onclick=()=>{
+    const o=orders.find(x=>x.no===b.dataset.next); o.status=next[o.status]; saveOrders(); renderOrders();
+  });
+  document.querySelectorAll("[data-wa]").forEach(b=>b.onclick=()=>{
+    const o=orders.find(x=>x.no===b.dataset.wa); openWhatsApp(o);
+  });
+}
+function waNumber(phone){
+  let d = phone.replace(/\D/g,"");
+  if(d.startsWith("0")) d = "92"+d.slice(1);
+  return d;
+}
+function openWhatsApp(o){
+  const num = waNumber(o.phone);
+  const url = (num.length>=11 ? `https://wa.me/${num}` : "https://wa.me/") + "?text=" + encodeURIComponent(orderText(o));
+  window.open(url,"_blank");
+}
+function validate(o){
+  if(!o.items.length){ toast("Add at least one item first"); return false; }
+  if(!o.phone){ toast("Customer mobile number likhein — WhatsApp isi par jayega"); return false; }
+  return true;
+}
+
+$("addItem").onclick=()=>{ items.push({name:"",qty:1,price:""}); renderItems(); };
+["shop","name","phone","address","delivery","advance","when","note"].forEach(id=>{
+  $(id).addEventListener("input",()=>{
+    if(id==="shop") localStorage.setItem("parchi-shop",$("shop").value);
+    if(id==="phone"){
+      const prev=[...orders].reverse().find(o=>waNumber(o.phone)===waNumber($("phone").value)&&$("phone").value.length>=10);
+      if(prev && !$("name").value){ $("name").value=prev.name; $("address").value=prev.address; toast("Purana customer mil gaya — name/address bhar diya ✓"); }
+    }
+    renderSlip();
+  });
+});
+$("saveBtn").onclick=()=>{
+  const o=currentOrder(); if(!validate(o)) return;
+  orders.push(o); saveOrders(); renderOrders(); renderSlip();
+  toast(`Order ${o.no} saved — register updated ✓`);
+};
+$("waBtn").onclick=()=>{ const o=currentOrder(); if(validate(o)) openWhatsApp(o); };
+$("printBtn").onclick=()=>window.print();
+$("copyBtn").onclick=async()=>{
+  const o=currentOrder(); if(!validate(o)) return;
+  try{ await navigator.clipboard.writeText(orderText(o)); toast("Order text copied — paste it anywhere ✓"); }
+  catch(e){ toast("Copy failed — use the WhatsApp button instead"); }
+};
+$("demoBtn").onclick=()=>{
+  $("shop").value="Ahmed Home Kitchen"; $("name").value="Fatima Baji";
+  $("phone").value="0300-1234567"; $("address").value="House 12, Street 4, Gulberg — near Jamia Masjid";
+  $("delivery").value=100; $("advance").value=0; $("when").value="7:30 pm"; $("note").value="Kam mirch, bell baja dein";
+  items=[{name:"Chicken Biryani",qty:2,price:350},{name:"Mint Raita",qty:1,price:80},{name:"Cold Drink 1.5L",qty:1,price:180}];
+  renderItems(); renderSlip(); toast("Demo order loaded — try Save, then WhatsApp");
+};
+renderQuick(); renderItems(); renderSlip(); renderOrders();
+</script>
+</body>
+</html>
