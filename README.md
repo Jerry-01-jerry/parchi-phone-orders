@@ -19,6 +19,28 @@ get argued over, and the rider leaves with a scribble.
 Everything is stored on the device (localStorage), so it works on a cheap phone
 with patchy internet and the shop's customer list never leaves their hands.
 
+## Try it as a judge (about 2 minutes)
+
+Live link: https://jerry-01-jerry.github.io/parchi-phone-orders/ — no sign-up,
+nothing to install. Everything stays in your own browser.
+
+1. Tap **"Just looking? Load a demo order →"** at the bottom of the form.
+   A sample call is filled in: customer, address, items, delivery charge.
+2. Tap **Save order ✓**. The order appears in today's register as **P-001**
+   (on a fresh browser), and the parchi (slip) preview shows the same number.
+3. Tap **Send WhatsApp confirmation**. WhatsApp opens with a ready message
+   in Roman Urdu: items, total, delivery time. (On a laptop it opens
+   WhatsApp Web; you don't have to send it.)
+4. Tap **＋ New order (next call)**. The form clears and the next slip is
+   **P-002**: the number never jumps or repeats.
+5. Type the same number again, **0300-1234567**, in *Customer mobile*.
+   Name and address fill themselves in: "Purana customer mil gaya".
+   Returning customers take seconds.
+6. In today's register, tap **Start preparing →**, then **Mark delivered ✓**.
+   Orders, sales and pending counts at the top update themselves.
+7. Refresh the page. Everything is still there; it is saved on the device
+   and keeps working with patchy internet.
+
 ## Who would pay
 Home-food and small retail businesses taking 10+ call orders a day.
 Rs 500–1,000/month per shop for multi-device sync, menu management and
