@@ -141,6 +141,7 @@
       <button class="big btn-wa" id="waBtn" type="button">Send WhatsApp confirmation</button>
       <button class="big btn-print" id="printBtn" type="button">🖨 Print parchi</button>
       <button class="big btn-print" id="copyBtn" type="button">Copy order text</button>
+      <button class="big btn-print" id="newBtn" type="button">＋ New order (next call)</button>
     </div>
     <button class="btn-demo" id="demoBtn" type="button">Just looking? Load a demo order →</button>
   </section>
@@ -188,7 +189,12 @@ function totals(){
   const del = Number($("delivery").value)||0, adv = Number($("advance").value)||0;
   return {itemsTotal, del, adv, grand: Math.max(0, itemsTotal+del-adv)};
 }
-function orderNo(){ return "P-" + String(orders.length+1).padStart(3,"0"); }
+let savedNo = null; // set after Save: the slip, WhatsApp text and register keep one number until "New order"
+function orderNo(){
+  if(savedNo) return savedNo;
+  const max = orders.reduce((m,o)=>Math.max(m, parseInt(String(o.no).slice(2),10)||0), 0);
+  return "P-" + String(max+1).padStart(3,"0");
+}
 
 function renderQuick(){
   $("quick").innerHTML = QUICK.map(([n,p],i)=>`<button type="button" class="chip" data-q="${i}">+ ${esc(n)} · ${p}</button>`).join("");
@@ -330,9 +336,18 @@ $("addItem").onclick=()=>{ items.push({name:"",qty:1,price:""}); renderItems(); 
 });
 $("saveBtn").onclick=()=>{
   const o=currentOrder(); if(!validate(o)) return;
-  orders.push(o); saveOrders(); renderOrders(); renderSlip();
-  toast(`Order ${o.no} saved — register updated ✓`);
+  const i=orders.findIndex(x=>x.no===o.no);
+  if(i>=0){ o.status=orders[i].status; o.at=orders[i].at; orders[i]=o; saveOrders(); renderOrders(); renderSlip(); toast(`Order ${o.no} updated ✓`); return; }
+  orders.push(o); savedNo=o.no; saveOrders(); renderOrders(); renderSlip();
+  toast(`Order ${o.no} saved ✓ — tap "New order" for the next call`);
 };
+function newOrder(){
+  savedNo=null;
+  ["name","phone","address","when","note"].forEach(id=>$(id).value="");
+  $("advance").value=0; items=[{name:"",qty:1,price:""}];
+  renderItems(); renderSlip();
+}
+$("newBtn").onclick=()=>{ newOrder(); toast("Ready for the next call"); $("phone").focus(); };
 $("waBtn").onclick=()=>{ const o=currentOrder(); if(validate(o)) openWhatsApp(o); };
 $("printBtn").onclick=()=>window.print();
 $("copyBtn").onclick=async()=>{
@@ -341,6 +356,7 @@ $("copyBtn").onclick=async()=>{
   catch(e){ toast("Copy failed — use the WhatsApp button instead"); }
 };
 $("demoBtn").onclick=()=>{
+  savedNo=null;
   $("shop").value="Ahmed Home Kitchen"; $("name").value="Fatima Baji";
   $("phone").value="0300-1234567"; $("address").value="House 12, Street 4, Gulberg — near Jamia Masjid";
   $("delivery").value=100; $("advance").value=0; $("when").value="7:30 pm"; $("note").value="Kam mirch, bell baja dein";
